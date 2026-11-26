@@ -56,6 +56,7 @@ import yaml
 # inside the sksound-directory
 import os
 import sys
+
 file_dir = os.path.dirname(__file__)
 if file_dir not in sys.path:
     sys.path.insert(0, file_dir)
@@ -67,9 +68,9 @@ import misc
 # On Win playing sound works automatically
 # For the other packages you need the module "pygame"
 
-if sys.platform=='win32':
+if sys.platform == "win32":
     import winsound
-elif sys.platform == 'linux':
+elif sys.platform == "linux":
     import pygame
 
 
@@ -98,25 +99,23 @@ class FFMPEG_info:
         """Set the name of the config-file, and the properties
         "ffmpeg" and "ffplay" of the FFMPEG_info object"""
 
-        app_name = 'FFMPEG_info'
-        app_author = 'sksound'
+        app_name = "FFMPEG_info"
+        app_author = "sksound"
 
         # The package "appdirs" allows an OS-independent implementation
         user_data_dir = appdirs.user_data_dir(app_name, app_author)
         if not os.path.exists(user_data_dir):
             os.makedirs(user_data_dir)
-        self.config_file =  os.path.join(user_data_dir, 'ffmpeg.json')
+        self.config_file = os.path.join(user_data_dir, "ffmpeg.json")
 
         if not os.path.exists(self.config_file):
-
             # Check if it is in the system path
             try:
-                completed_process = subprocess.run(
-                    'ffmpeg', stderr=subprocess.DEVNULL)
-                completed_process = subprocess.run('ffplay', stderr=subprocess.DEVNULL)
+                completed_process = subprocess.run("ffmpeg", stderr=subprocess.DEVNULL)
+                completed_process = subprocess.run("ffplay", stderr=subprocess.DEVNULL)
 
-                self.ffmpeg = 'ffmpeg'
-                self.ffplay = 'ffplay'
+                self.ffmpeg = "ffmpeg"
+                self.ffplay = "ffplay"
             except FileNotFoundError:
                 self.set()
         else:
@@ -136,26 +135,28 @@ class FFMPEG_info:
         If FFMPEG is not installed, these are set to "None".
         """
 
-        ffmpeg_installed = misc.askquestion(dialog_title='FFMPEG Check',
-                                           Question='Is FFMPEG installed?')
+        ffmpeg_installed = misc.askquestion(
+            dialog_title="FFMPEG Check", Question="Is FFMPEG installed?"
+        )
 
         if ffmpeg_installed:
-            ffmpeg_dir = misc.get_dir(dialog_title='Please select the directory where FFMPEG (binary) is installed:')
+            ffmpeg_dir = misc.get_dir(
+                dialog_title="Please select the directory where FFMPEG (binary) is installed:"
+            )
 
-
-            if sys.platform=='win32':
-                self.ffmpeg = str(ffmpeg_dir/'ffmpeg.exe')
+            if sys.platform == "win32":
+                self.ffmpeg = str(ffmpeg_dir / "ffmpeg.exe")
                 self.ffplay = str(ffmpeg_dir / "ffplay.exe")
             else:
-                self.ffmpeg = str(ffmpeg_dir/'ffmpeg')
-                self.ffplay = str(ffmpeg_dir/'ffplay')
+                self.ffmpeg = str(ffmpeg_dir / "ffmpeg")
+                self.ffplay = str(ffmpeg_dir / "ffplay")
 
             if not os.path.exists(self.ffmpeg):
-                print('Sorry, {0} does not exist!'.format(self.ffmpeg))
+                print("Sorry, {0} does not exist!".format(self.ffmpeg))
                 return
 
             if not os.path.exists(self.ffplay):
-                print('Sorry, {0} does not exist!'.format(self.ffplay))
+                print("Sorry, {0} does not exist!".format(self.ffplay))
                 return
 
         else:
@@ -163,15 +164,19 @@ class FFMPEG_info:
             self.ffplay = None
 
         # Save them to the default config file
-        info = {'ffmpeg':self.ffmpeg, 'ffplay': self.ffplay}
+        info = {"ffmpeg": self.ffmpeg, "ffplay": self.ffplay}
         try:
-            with open(self.config_file, 'w') as outFile:
+            with open(self.config_file, "w") as outFile:
                 json.dump(info, outFile)
-                print('Config information written to {0}'.format(os.path.abspath(self.config_file)))
+                print(
+                    "Config information written to {0}".format(
+                        os.path.abspath(self.config_file)
+                    )
+                )
         except PermissionError as e:
             curDir = os.path.abspath(os.curdir)
-            print('Current directory: {0}'.format(curDir))
-            print('Error: {0}'.format(e))
+            print("Current directory: {0}".format(curDir))
+            print("Error: {0}".format(e))
 
         return
 
@@ -241,21 +246,25 @@ class Sound:
 
     """
 
-    def __init__(self, inFile: str|os.PathLike = '', inData: np.ndarray|None = None, inRate:
-                 float|None = None):
-        """ Initialize a Sound object """
+    def __init__(
+        self,
+        inFile: str | os.PathLike = "",
+        inData: np.ndarray | None = None,
+        inRate: float | None = None,
+    ):
+        """Initialize a Sound object"""
 
         # Information about FFMPEG
         self.ffmpeg_info = FFMPEG_info()
 
-        #self.data = np.empty(0)
+        # self.data = np.empty(0)
         if inData is not None:
             if inRate is None:
                 print('Set the "rate" to the default value (8012 Hz).')
                 rate = 8012.0
             self.generate_sound(inData, inRate)
         else:
-            if inFile == '':
+            if inFile == "":
                 inFile = self._selectInput()
                 if inFile == 0:
                     return
@@ -267,7 +276,6 @@ class Sound:
                 inFile = self._selectInput()
                 self.source = inFile
                 self.read_sound(self.source)
-
 
     def read_sound(self, inFile):
         """
@@ -300,21 +308,21 @@ class Sound:
 
         # Python can natively only read "wav" files. To be flexible, use "ffmpeg" for conversion for other formats
         if not os.path.exists(inFile):
-            print('{0} does not exist!'.format(inFile))
+            print("{0} does not exist!".format(inFile))
             raise FileNotFoundError
 
         (root, ext) = os.path.splitext(inFile)
-        if ext[1:].lower() != 'wav':
+        if ext[1:].lower() != "wav":
             if self.ffmpeg_info.ffmpeg == None:
-                print('Sorry, need FFMPEG for non-WAV files!')
+                print("Sorry, need FFMPEG for non-WAV files!")
                 self.rate = None
                 self.data = None
                 raise NoFFMPEG_Error
 
-            outFile = root + '.wav'
-            cmd = [self.ffmpeg_info.ffmpeg, '-i', inFile, outFile, '-y']
+            outFile = root + ".wav"
+            cmd = [self.ffmpeg_info.ffmpeg, "-i", inFile, outFile, "-y"]
             subprocess.run(cmd)
-            print('Infile converted from ' + ext + ' to ".wav"')
+            print("Infile converted from " + ext + ' to ".wav"')
 
             inFile = outFile
             self.source = outFile
@@ -332,46 +340,45 @@ class Sound:
             self.generate_sound(self.data, self.rate)
 
         self._setInfo()
-        print('data read in!')
-
+        print("data read in!")
 
     def play(self):
         """
-       Play the stored sound
+        Play the stored sound
 
-       Parameters
-       ----------
-       None :
+        Parameters
+        ----------
+        None :
 
-       Returns
-       -------
-       None :
+        Returns
+        -------
+        None :
 
 
-       Notes
-       -----
-       On "Windows" the module "winsound" is used; on "Linux" I use
-       "pygame"; and on "OSX" the terminal command "afplay".
+        Notes
+        -----
+        On "Windows" the module "winsound" is used; on "Linux" I use
+        "pygame"; and on "OSX" the terminal command "afplay".
 
-       Examples
-       --------
-       >>> mySound = Sound('test.wav')
-       >>> mySound.play()
+        Examples
+        --------
+        >>> mySound = Sound('test.wav')
+        >>> mySound.play()
 
         """
 
         try:
             if self.source is None:
                 # If there is no source-file, write the data to a temporary WAV-file ...
-                tmpFile = tempfile.NamedTemporaryFile(suffix='.wav', delete=False)
+                tmpFile = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
                 tmpFile.close()
                 self.write_wav(Path(tmpFile.name))
 
                 # ... and play that file
-                if sys.platform=='win32':
+                if sys.platform == "win32":
                     winsound.PlaySound(tmpFile.name, winsound.SND_FILENAME)
-                elif sys.platform == 'darwin':
-                    cmd = ['afplay', tmpFile.name]
+                elif sys.platform == "darwin":
+                    cmd = ["afplay", tmpFile.name]
                     subprocess.run(cmd)
                 else:
                     pygame.init()
@@ -380,18 +387,18 @@ class Sound:
                     time.sleep(self.duration)
 
                     # If you want to use FFMPEG instead, use the following commands:
-                    #cmd = [self.ffmpeg_info.ffplay, '-autoexit', '-nodisp', '-i', tmpFile.name]
-                    #subprocess.run(cmd)
+                    # cmd = [self.ffmpeg_info.ffplay, '-autoexit', '-nodisp', '-i', tmpFile.name]
+                    # subprocess.run(cmd)
 
             elif os.path.exists(self.source):
                 # If you have a given input file ...
-                print('Playing ' + str(self.source))
+                print("Playing " + str(self.source))
 
                 # ... then play that one
-                if sys.platform == 'win32':
+                if sys.platform == "win32":
                     winsound.PlaySound(str(self.source), winsound.SND_FILENAME)
-                elif sys.platform == 'darwin':
-                    cmd = ['afplay', str(self.source)]
+                elif sys.platform == "darwin":
+                    cmd = ["afplay", str(self.source)]
                     subprocess.run(cmd)
                 else:
                     pygame.init()
@@ -400,17 +407,21 @@ class Sound:
                     time.sleep(self.duration)
 
                     # If you want to use FFMPEG instead, use the following commands:
-                    #cmd = [self.ffmpeg_info.ffplay, '-autoexit', '-nodisp', '-i', self.source]
-                    #subprocess.run(cmd)
+                    # cmd = [self.ffmpeg_info.ffplay, '-autoexit', '-nodisp', '-i', self.source]
+                    # subprocess.run(cmd)
 
         except SystemError:
-            print('If you don''t have FFMPEG available, you can e.g. use installed audio-files. E.g.:')
-            print('import subprocess')
-            print('subprocess.run(["C:/Program Files (x86)/VideoLAN/VLC/vlc.exe", "C:/Music/14_Streets_of_Philadelphia.mp3"])')
-
+            print(
+                "If you don"
+                "t have FFMPEG available, you can e.g. use installed audio-files. E.g.:"
+            )
+            print("import subprocess")
+            print(
+                'subprocess.run(["C:/Program Files (x86)/VideoLAN/VLC/vlc.exe", "C:/Music/14_Streets_of_Philadelphia.mp3"])'
+            )
 
     def generate_sound(self, data, rate):
-        """ Set the properties of a Sound-object. """
+        """Set the properties of a Sound-object."""
 
         # If the data are not in an integer format (if they are e.g. "float"), convert
         # them to integer and scale them to a reasonable amplitude
@@ -424,8 +435,7 @@ class Sound:
         self.source = None
         self._setInfo()
 
-
-    def write_wav(self, out_file:os.PathLike|None = None) -> os.PathLike|None:
+    def write_wav(self, out_file: os.PathLike | None = None) -> os.PathLike | None:
         """
 
         Write sound data to a WAV-file.
@@ -449,19 +459,23 @@ class Sound:
         """
 
         if out_file is None:
-
-            out_file = misc.save_file(filter_spec='*.wav', dialog_title='Write sound to ...',
-                          default_name='')
+            out_file = misc.save_file(
+                filter_spec="*.wav", dialog_title="Write sound to ...", default_name=""
+            )
             if out_file is None:
-                print('Output discarded.')
+                print("Output discarded.")
                 return None
 
-        wavfile.write(str(out_file.absolute()), int(self.rate), self.data)
-        print(f'Sounddata written to {out_file.name}, with a sample rate of {str(self.rate)}')
-        print(f'OutDir: {out_file.parent}')
+        # wavfile.write(str(out_file.absolute()), int(self.rate), self.data)
+        wavfile.write(str(out_file), int(self.rate), self.data)
+        print(
+            # f"Sounddata written to {out_file.name}, with a sample rate of {str(self.rate)}"
+            f"Sounddata written to {out_file}, with a sample rate of {str(self.rate)}"
+        )
+        print(f"OutDir: {out_file}")
+        # print(f"OutDir: {out_file.parent}")
 
         return out_file
-
 
     def get_info(self):
         """
@@ -488,13 +502,14 @@ class Sound:
 
         """
 
-        return (self.source,
-                self.rate,
-                self.numChannels,
-                self.totalSamples,
-                self.duration,
-                self.dataType)
-
+        return (
+            self.source,
+            self.rate,
+            self.numChannels,
+            self.totalSamples,
+            self.duration,
+            self.dataType,
+        )
 
     def summary(self):
         """
@@ -516,47 +531,47 @@ class Sound:
 
         """
 
-
         (source, rate, numChannels, totalSamples, duration, dataType) = self.get_info()
-        info = {'Source':source,
-                'SampleRate':rate,
-                'NumChannels':numChannels,
-                'TotalSamples':totalSamples,
-                'Duration':duration,
-                'DataType':dataType}
+        info = {
+            "Source": source,
+            "SampleRate": rate,
+            "NumChannels": numChannels,
+            "TotalSamples": totalSamples,
+            "Duration": duration,
+            "DataType": dataType,
+        }
         print(yaml.dump(info, default_flow_style=False))
 
-
     def _setInfo(self):
-        """ Set the information properties of that sound """
+        """Set the information properties of that sound"""
 
-        if len(self.data.shape)==1:
+        if len(self.data.shape) == 1:
             self.numChannels = 1
             self.totalSamples = len(self.data)
         else:
             self.numChannels = self.data.shape[1]
             self.totalSamples = self.data.shape[0]
 
-        self.duration = float(self.totalSamples)/self.rate # [sec]
+        self.duration = float(self.totalSamples) / self.rate  # [sec]
         self.dataType = str(self.data.dtype)
 
     def _selectInput(self) -> str | os.PathLike:
-        """ GUI for the selection of an in-file. """
+        """GUI for the selection of an in-file."""
 
-        my_file = misc.get_file(filter_spec='*.wav',
-                                    dialog_title='Select sound-input:',
-                                    default_name='')
+        my_file = misc.get_file(
+            filter_spec="*.wav", dialog_title="Select sound-input:", default_name=""
+        )
         if my_file is None:
-            print('No file selected')
-            return ''
+            print("No file selected")
+            return ""
         else:
             # misc.get_file already shows the selection
-            #print('Selection: ' + full_in_file)
+            # print('Selection: ' + full_in_file)
             return my_file
 
 
 def main():
-    """ Main function, to test the module """
+    """Main function, to test the module"""
 
     import os
     import numpy as np
@@ -567,8 +582,8 @@ def main():
 
     # Import a file, and play the sound
     # data_dir = r'/home/thomas/Coding/scikit-sound/sksound/tests'
-    data_dir = 'tests'
-    in_file = 'a1.wav'
+    data_dir = "tests"
+    in_file = "a1.wav"
 
     full_file = os.path.join(data_dir, in_file)
     try:
@@ -582,18 +597,18 @@ def main():
 
     # Test with self-generated data
     rate = 22050
-    dt = 1./rate
-    t = np.arange(0,0.5,dt)
+    dt = 1.0 / rate
+    t = np.arange(0, 0.5, dt)
     freq = 880
-    x = np.sin(2*np.pi*freq*t)
-    sounddata = np.int16(x*2**13)
+    x = np.sin(2 * np.pi * freq * t)
+    sounddata = np.int16(x * 2**13)
 
     in_sound = Sound(inData=sounddata, inRate=rate)
     in_sound.summary()
     in_sound.play()
     time.sleep(in_sound.duration)
 
-    print('hi')
+    print("hi")
 
     # Test if type conversion works
     in_sound2 = Sound(inData=x, inRate=rate)
@@ -608,8 +623,7 @@ def main():
     in_sound.write_wav()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # my_sound = Sound()
     # my_sound.play()
     main()
-
